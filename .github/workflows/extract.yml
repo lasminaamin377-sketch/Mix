@@ -1,0 +1,28 @@
+name: extract-build
+on:
+  push:
+    paths: ['mixer-app.zip', '.github/workflows/extract.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak zip
+        run: unzip -o mixer-app.zip -x '.github/*'
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: '8.5' }
+      - name: Kompilasi mixer arm64
+        run: |
+          git clone --depth 1 --branch v2.0.0 https://github.com/tinyalsa/tinyalsa.git
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang" \
+            -O2 -pthread -Itinyalsa/include native/mixer.c tinyalsa/src/*.c -ldl \
+            -o app/src/main/jniLibs/arm64-v8a/libmixer.so
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mixer-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
