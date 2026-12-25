@@ -1,0 +1,8 @@
+*.ko
+*.apk
+*.jks
+*.wav
+*.dex
+obj/
+mixer
+tinymix
